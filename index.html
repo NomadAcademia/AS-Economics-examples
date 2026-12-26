@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AS Economics: interactive examples</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f6f8;--card:#fff;--ink:#14232e;--mute:#566977;--line:#d5dee5;--blue:#1565c0;--red:#d32f2f;--green:#178a4c;--amber:#c77700}
+@media(prefers-color-scheme:dark){:root{--bg:#10171d;--card:#18222a;--ink:#e8eef2;--mute:#9fb0bc;--line:#31414e;--blue:#64b5f6;--red:#ff7b72;--green:#5fd08e;--amber:#ffb74d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:960px;margin:auto;padding:14px}h1{font-size:1.4rem}h2{margin:4px 0}
+nav,.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}button{font:inherit;padding:7px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer}button.on{background:var(--blue);color:var(--card);border-color:var(--blue)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:12px}
+svg{width:100%;height:auto;font-size:13px}label{display:block;margin:8px 0}input[type=range]{width:100%}input[type=number]{width:90px;font:inherit}
+table{border-collapse:collapse;width:100%;text-align:right}td,th{border:1px solid var(--line);padding:4px 8px}.scroll{overflow-x:auto}.big{font-size:1.25rem;font-weight:700}p.m{color:var(--mute)}
+@media(max-width:600px){main{padding:8px}.card{padding:10px}svg{font-size:17px;overflow:visible}table{font-size:13px}td,th{padding:3px 4px}button{font-size:14px}}
+</style></head><body><main><h1>AS Economics: interactive examples</h1><nav id="nav"></nav><div id="app"></div></main>
+<script>
+const $=i=>document.getElementById(i),V=i=>+$(i).value||0,f=(n,d=1)=>(+n.toFixed(d)).toLocaleString();
+const C=c=>`var(--${c})`;
+function chart(X,Y,xl,yl,draw,y0=0,bare){const x=v=>55+v/X*420,y=v=>270-(v-y0)/(Y-y0)*245;let s='';
+const g={line:(p,c='blue',w=3,d='')=>s+=`<polyline fill="none" style="stroke:${C(c)}" stroke-width="${w}" stroke-dasharray="${d}" points="${p.map(a=>x(a[0])+','+y(a[1])).join(' ')}"/>`,
+text:(a,b,t,c='ink',an='start')=>s+=`<text x="${x(a)}" y="${y(b)}" text-anchor="${an}" style="fill:${C(c)}">${t}</text>`,
+dot:(a,b,t='',c='ink')=>{s+=`<circle cx="${x(a)}" cy="${y(b)}" r="5" style="fill:${C(c)}"/>`;g.text(a+X*.015,b+(Y-y0)*.025,t,c)},
+bar:(a,v,w,c)=>s+=`<rect x="${x(a)-w/2}" y="${y(Math.max(v,0))}" width="${w}" height="${Math.abs(y(v)-y(0))}" style="fill:${C(c)}"/>`,
+guide:(a,b)=>g.line([[0,b],[a,b],[a,y0]],'mute',1,'4 4')};
+for(let i=y0?0:1;i<=4;i++){let v=y0+(Y-y0)*i/4;if(!bare)g.line([[0,v],[X,v]],'line',1);if(!bare)s+=`<text x="48" y="${y(v)+4}" text-anchor="end" style="fill:${C('mute')}">${f(v)}</text>`}
+g.line([[0,y0],[0,Y]],'ink',2);g.line([[0,Math.max(0,y0)],[X,Math.max(0,y0)]],'ink',2);s+=`<text x="48" y="285" text-anchor="end" style="fill:${C('ink')}">${y0?'':'O'}</text>`;draw(g);return `<svg viewBox="0 0 500 310" role="img" aria-label="${yl} against ${xl}">${s}<text x="475" y="308" text-anchor="end" style="fill:${C('ink')}">${xl}</text><text x="5" y="14" style="fill:${C('ink')}">${yl}</text></svg>`}
+const sl=(id,t,a,b,v,s=1)=>`<label>${t}: <b id="${id}v">${v}</b><input type="range" id="${id}" min="${a}" max="${b}" step="${s}" value="${v}"></label>`;
+const num=(id,t,v)=>`<label>${t} <input type="number" id="${id}" value="${v}"></label>`;
+const pick=(k,a)=>`<div class="row">${a.map((t,i)=>`<button data-k="${k}" data-i="${i}" class="${S[k]==i?'on':''}">${t}</button>`).join('')}</div>`;
+const quiz=(q,a)=>`<details class="card"><summary><b>Check yourself:</b> ${q}</summary><p>${a}</p></details>`;
+const card=h=>`<div class="card">${h}</div>`,out=id=>`<div id="${id}"></div>`,table=r=>`<div class="scroll"><table>${r.map((a,i)=>`<tr>${a.map(c=>i?`<td>${c}</td>`:`<th>${c}</th>`).join('')}</tr>`).join('')}</table></div>`;
+const S={tab:0,side:0,el:1,tax:0,cat:0,base:0};const T={};
+
+T['Elasticity']={
+html:()=>{const n=S.side?['A: perfectly inelastic (0)','B: inelastic (0.6)','C: unit (1)','D: elastic (2)','E: perfectly elastic (∞)']:['Perfectly inelastic (0)','Inelastic (0.5)','Unit (1)','Elastic (2)','Perfectly elastic (∞)'];
+return `<h2>Price elasticity of ${S.side?'supply':'demand'}</h2>${pick('side',['Demand','Supply'])}<p>Choose a curve, then move the price.</p>${pick('el',n)}<div class="two">${card(out('g'))}${card(sl('p','New price ($)',5,15,11,.5)+out('r'))}</div>`+card(`<b>Try your own numbers</b><div class="row">${num('q1','Old Q',10000)}${num('q2','New Q',9500)}${num('p1','Old P',1000)}${num('p2','New P',1050)}</div>`+out('own'))+quiz('Demand for a good is inelastic and its price rises. What happens to total revenue?','It rises, because quantity falls by a smaller percentage than price rises.')},
+draw(){const su=S.side,E=(su?[0,.6,1,2,99]:[0,.5,1,2,99]),k=S.el,P=V('p');
+const Q=(e,p)=>!su&&e==1?1000/p:100*(1+(su?1:-1)*e*(p-10)/10);
+$('g').innerHTML=chart(220,20,'Quantity','Price ($)',g=>{E.forEach((e,i)=>{let pts=[];if(e==99)pts=[[0,10],[210,10]];else for(let p=su?0:(e==1?5:0);p<=20;p+=.25){let q=Q(e,p);if(q>=0&&q<=215)pts.push([q,p])}
+g.line(pts,i==k?'red':'mute',i==k?4:1);let z=su?pts[pts.length-1]:pts[0];if(su)g.text(z[0],Math.min(z[1],19),'ABCDE'[i],i==k?'red':'mute')});
+g.guide(100,10);g.dot(100,10,'');if(E[k]!=99){g.guide(Q(E[k],P),P);g.dot(Q(E[k],P),P,'new','blue')}g.text(100,.4,'100','mute','middle')});
+if(E[k]==99){$('r').innerHTML=`<p class="big">Price stays at $10</p><p>${su?'Firms supply any amount at $10, and nothing below it.':'Buyers take any amount at $10. Raise the price and demand falls to zero.'}</p>`;}
+else{const q=Q(E[k],P),dq=q-100,dp=(P-10)*10,e=dp?dq/dp:0;$('r').innerHTML=`<p>Price $10 → $${P}: <b>${f(dp)}%</b><br>Quantity 100 → ${f(q)}: <b>${f(dq)}%</b></p><p class="big">${dp?`%ΔQ ÷ %ΔP = ${f(e,2)}`:'Move the price to calculate'}</p><p>Total revenue: $1,000 → $${f(P*q,0)}</p>`+(!su&&E[k]==1?'<p class="m">Unit elastic demand is a curve: price × quantity is always $1,000. The formula gives about −1 for small price changes.</p>':'')}
+const a=(V('q2')-V('q1'))/V('q1')*100,b=(V('p2')-V('p1'))/V('p1')*100,x=Math.abs(a/b);
+$('own').innerHTML=isFinite(a/b)?`%ΔQ = ${f(a)}%, %ΔP = ${f(b)}%, elasticity = <b>${f(a/b,2)}</b> (${x>1?'elastic':x<1?'inelastic':'unit elastic'})`:'Enter an old Q, old P and a price change.'}};
+
+T['Multiplier']={
+html:()=>`<h2>The multiplier</h2>${card(sl('G','New government spending ($m)',5,100,20,5)+sl('mpc','MPC: share of extra income spent',.1,.95,.9,.05)+sl('n','Rounds shown',1,30,8)+'<button id="play">▶ Play the rounds</button>'+out('r'))}<div class="two">${card(out('g'))}${card(out('h'))}</div>${card(out('t'))}${quiz('If the MPC is 0.75, what is the multiplier?','1 ÷ (1 − 0.75) = 4.')}`,
+draw(){const G=V('G'),c=V('mpc'),n=V('n'),k=1/(1-c);let tot=0,rows=[['Round','Receives','Spends','Saves','Total income']],cum=[],r=[];for(let i=1,a=G;i<=n;i++,a*=c){tot+=a;r.push(a);cum.push([i,tot]);rows.push([i,f(a,2),f(a*c,2),f(a*(1-c),2),f(tot,2)])}
+$('r').innerHTML=`<p class="big">k = 1 ÷ (1 − ${c}) = ${f(k,2)}. Final rise in income = $${f(G*k)}m</p><p>After ${n} rounds: $${f(tot,2)}m</p>`;
+$('g').innerHTML=chart(n+1,G,'Round','New income each round ($m)',g=>r.forEach((a,i)=>g.bar(i+1,a,300/(n+1),'blue')));
+$('h').innerHTML=chart(n+1,G*k*1.1,'Round','Total income ($m)',g=>{g.line([[0,G*k],[n+1,G*k]],'red',2,'6 4');g.line(cum,'green');cum.forEach(p=>g.dot(...p,'','green'));g.text(0,G*k*1.03,'final total','red')});$('t').innerHTML=table(rows)}};
+
+const inc=[['Proportional',y=>.2*y,()=>20],['Progressive',y=>.25*Math.max(0,Math.min(y,20000)-8000)+.4*Math.max(0,Math.min(y,50000)-20000)+.5*Math.max(0,y-50000),y=>y>50000?50:y>20000?40:y>8000?25:0],['Regressive (VAT)',y=>.13*y*Math.max(.5,Math.min(.9,.9-(y-20000)/150000)),()=>13]];
+T['Tax']={
+html:()=>`<h2>Three tax systems</h2>${pick('tax',inc.map(a=>a[0]))}<div class="two">${card(out('g'))}${card(out('h'))}</div>${card(sl('y','Your income ($)',10000,100000,20000,5000)+out('r'))}${quiz('VAT is 13% for everyone. Why is it called regressive?','Poorer people spend more of their income, so VAT takes a bigger share of it.')}`,
+draw(){const k=S.tax,y=V('y'),[name,tax,mr]=inc[k];
+$('g').innerHTML=chart(100,40,'Income level','Tax rate as % of income',g=>{if(!k){g.line([[0,20],[95,20]]);g.text(3,22,'20%')}else{let a=k==1?15:30,b=45-a;g.line([[15,a],[60,a],[60,b],[95,b]]);g.guide(30,a);g.guide(60,Math.max(a,b));g.line([[0,b],[60,b]],'mute',1,'4 4');g.text(2,a+1,'T₁');g.text(2,b+1,'T₂');g.text(30,1,'Y₁');g.text(60,1,'Y₂')}});
+$('h').innerHTML=chart(100,100,'Gross income','Total tax paid (sketch)',g=>{[x=>.9*x,x=>x*x/120,x=>55*(1-Math.exp(-x/28))].forEach((fn,i)=>{let p=[];for(let x=0;x<=95;x+=5)p.push([x,fn(x)]);g.line(p,i==k?'red':'mute',i==k?4:1.5);g.text(96,fn(95),['Prop.','Prog.','Regr.'][i],i==k?'red':'mute','end')})});
+$('r').innerHTML=`<p class="big">${name}: you pay $${f(tax(y),0)}. Average rate = ${f(tax(y)/y*100)}%</p><p>${k==2?'13% VAT on what you spend':'Marginal rate on your next dollar: '+mr(y)+'%'}</p>`+table([['Income','Tax paid','Average tax rate'],...[20000,50000,80000].map(v=>['$'+f(v),'$'+f(tax(v),0),f(tax(v)/v*100)+'%'])])+`<p class="m">${['Average rate stays the same as income rises.','Average rate rises with income. Bands: 0% up to $8,000, 25% to $20,000, 40% to $50,000, then 50%.','Average rate falls with income. Share spent falls from 90% to 50%.'][k]}</p>`}};
+
+const cat=[['All items (main CPI)',.9,.9,2,.2,.2,0,.9],['Food, tobacco, liquor',null,-.3,2.4,.3,-.1,-.7,-.6],['Clothing',null,.3,.5,1,1.4,1.5,1.4],['Housing',null,.8,.7,0,.1,.1,-.2],['Household goods',null,.4,1.2,.1,.5,.9,1.2],['Transport and communication',null,4.1,5.2,-2.3,-1.9,-2.6,2.7],['Education, culture, recreation',null,1.9,1.8,2,1.5,.8,1.3],['Health care',null,.4,.6,1.1,1.3,.8,2.3],['Other goods and services',null,-1.3,1.6,3.2,3.8,9.3,8]];
+const yrs=[2020,2021,2022,2023,2024,2025,2026];
+const rate=(a,i)=>i==1?a[2]:a[i+1];
+const level=a=>yrs.reduce((p,y,i)=>(i?p.push(p[i-1]*(1+rate(a,i)/100)):p.push(100),p),[]);
+T['CPI']={
+html:()=>`<h2>China: consumer price index</h2><p><b>1. Choose the base year</b> (its index is 100).</p>${pick('base',yrs)}<p><b>2. Choose a category</b> to compare with the main index.</p>${pick('cat',cat.map((a,i)=>i?a[0]:'Main index only'))}${card(out('g'))}${card(out('r'))}<p class="m">Calculated from annual price changes published by the National Bureau of Statistics of China (stats.gov.cn). 2026 is January to November, compared with the same months of 2025. Figures are rounded, so they may differ slightly from official indexes.</p>${quiz('If you change the base year, do inflation rates change?','No. Every index number changes, but the percentage change from one year to the next stays the same.')}`,
+draw(){const b=S.base,lv=cat.map(level),ix=lv.map(l=>l.map(v=>v/l[b]*100)),shown=S.cat?[0,S.cat]:[0],all=shown.flatMap(i=>ix[i]),lo=Math.floor(Math.min(...all)/5)*5-5,hi=Math.ceil(Math.max(...all)/5)*5+5;
+$('g').innerHTML=`<p><b style="color:var(--red)">● Main CPI</b>${S.cat?` <b style="color:var(--blue)">● ${cat[S.cat][0]}</b>`:''}</p>`+chart(6.5,hi,'Year',`Index, ${yrs[b]} = 100`,g=>{g.line([[0,100],[6.5,100]],'mute',1,'5 4');shown.forEach(i=>{const c=i?'blue':'red';g.line(ix[i].map((v,j)=>[j+.25,v]),c);ix[i].forEach((v,j)=>{g.dot(j+.25,v,'',c);if(!i||Math.abs(v-ix[0][j])>(hi-lo)/25)g.text(j+.25,v+(v<ix[0][j]?-.09:.04)*(hi-lo),f(v),c,'middle')})});yrs.forEach((y,j)=>g.text(j+.25,lo-(hi-lo)*.09,y,'mute','middle'))},lo);
+$('r').innerHTML=`<b>Price level in each category (${yrs[b]} = 100)</b>`+table([['Category',...yrs],...cat.map((a,i)=>[a[0],...ix[i].map((v,j)=>j==b?`<b>${f(v)}</b>`:f(v))])])+`<p><b>Main CPI inflation each year:</b> ${yrs.slice(1).map((y,i)=>`${y}: ${f(rate(cat[0],i+1))}%`).join(', ')}</p>`}};
+
+T['Balance of payments']={
+html:()=>`<h2>Current account</h2>${card('<div class="two"><div>'+num('a','Exports of goods',385)+num('b','Imports of goods',425)+num('c','Exports of services',165)+num('d','Imports of services',185)+'</div><div>'+num('e','Investment income received',190)+num('h','Investment income paid',175)+num('i','Current transfers (net)',-50)+'</div></div>')}${card(out('g'))}<details class="card"><summary><b>Work it out first, then open to check</b></summary>${out('r')}</details>`,
+draw(){const gd=V('a')-V('b'),sv=V('c')-V('d'),iv=V('e')-V('h'),tr=V('i'),ca=gd+sv+iv+tr,a=[gd,sv,iv,tr,ca],n=['Goods','Services','Inv. income','Transfers','Balance'],m=Math.max(100,...a.map(Math.abs))*1.2;
+$('g').innerHTML=chart(5,m,'','Current account ($m)',g=>a.forEach((v,i)=>{g.bar(i+.5,v,50,i==4?(v<0?'red':'green'):'blue');g.text(i+.5,v<0?v-m*.1:v+m*.04,f(v),'ink','middle');g.text(i+.5,-m*1.08,n[i],'mute','middle')}),-m);
+$('r').innerHTML=`<p>Goods ${f(gd)}, services ${f(sv)}, net investment income ${f(iv)}, transfers ${f(tr)}</p><p class="big">Current account = ${f(ca)} (${ca<0?'deficit':ca>0?'surplus':'balanced'})</p>`}};
+
+function trade(title,A,B,gA,gB,d){return{
+html:()=>`<h2>${title}</h2><p>Output when each country splits its resources equally.</p>${card(`<div class="row"><b>${A}</b>${num('a1',gA,d[0])}${num('a2',gB,d[1])}</div><div class="row"><b>${B}</b>${num('b1',gA,d[2])}${num('b2',gB,d[3])}</div>`)}<div class="two">${card(out('g'))}${card(out('r'))}</div>`,
+draw(){const a=[V('a1'),V('a2')],b=[V('b1'),V('b2')];if(!(a[0]>0&&a[1]>0&&b[0]>0&&b[1]>0))return $('r').innerHTML='Enter numbers above zero.';
+const oa=a[1]/a[0],ob=b[1]/b[0],n=[gA.toLowerCase(),gB.toLowerCase()],who=(i)=>a[i]>b[i]?A:b[i]>a[i]?B:'neither';
+$('g').innerHTML=chart(Math.max(a[0],b[0])*2.3,Math.max(a[1],b[1])*2.2,gA,gB+' (PPCs)',g=>[[a,'blue',A],[b,'green',B]].forEach(([v,c,t])=>{g.line([[0,v[1]*2],[v[0]*2,0]],c);g.dot(v[0],v[1],t,c)}));
+let h=`<p><b>1. Absolute advantage</b><br>${n[0]}: ${who(0)}. ${n[1]}: ${who(1)}.</p><p><b>2. Opportunity cost of 1 ${n[0]}</b><br>${A}: ${f(oa,2)} ${n[1]}<br>${B}: ${f(ob,2)} ${n[1]}</p>`;
+if(oa==ob)h+='<p>Equal costs, so there are no gains from trade.</p>';else{const af=oa<ob,x=(af?a[0]:b[0])*2,y=(af?b[1]:a[1])*2;h+=`<p><b>3. Specialise</b><br>${af?A:B} makes ${n[0]}, ${af?B:A} makes ${n[1]}.<br>World ${n[0]}: ${f(a[0]+b[0])} → ${f(x)}<br>World ${n[1]}: ${f(a[1]+b[1])} → ${f(y)}</p>${x<a[0]+b[0]||y<a[1]+b[1]?'<p class="m">One total fell: the low-cost country can move some resources back (partial specialisation) so that both totals rise.</p>':''}<p><b>4. Both gain if 1 ${n[0]} trades for between ${f(Math.min(oa,ob),2)} and ${f(Math.max(oa,ob),2)} ${n[1]}.</b></p>`}$('r').innerHTML=h}}}
+T['Absolute advantage']=trade('Absolute advantage','Indonesia','Brazil','Rice','Coffee',[500,200,200,500]);
+T['Comparative advantage']=trade('Comparative advantage','US','Brazil','Clothing','Planes',[5,12,4,1]);
+
+T['Trading possibility curve']={
+html:()=>`<h2>Trading possibility curve</h2><p>Green can make 100 food or 50 clothing. Red can make 150 food or 50 clothing. Green makes only clothing, then trades.</p>${card(sl('t','Terms of trade: food for 1 clothing',2,3,3,.1)+sl('x','Clothing Green exports',0,40,10,1))}<div class="two">${card(out('g'))}${card(out('r'))}</div>`,
+draw(){const t=V('t'),x=V('x'),c=50-x,fd=x*t;$('g').innerHTML=chart(60,160,'Clothing','Food (Green)',g=>{g.line([[0,100],[50,0]],'green');g.line([[0,50*t],[50,0]],'red');g.guide(40,20);g.guide(c,fd);g.dot(40,20,'A','green');g.dot(c,fd,'B','red');g.text(2,50*t+4,'TPC','red');g.text(2,88,'PPC','green')});
+$('r').innerHTML=`<p>Without trade (A): 40 clothing, 20 food</p><p>With trade (B): ${c} clothing, ${f(fd)} food</p><p class="big">${c>=40&&fd>=20&&(c>40||fd>20)?'Green gains: B is beyond its PPC':'Compare B with A: is Green better off in both goods?'}</p>`}};
+
+const AR=x=>20-1.5*x,MR=x=>20-3*x,TR=x=>x*AR(x),MC=x=>.45*x*x-3*x+8,TC=x=>20+8*x-1.5*x*x+.15*x**3;
+const curve=(fn,a,b)=>{const p=[];for(let i=0;i<=60;i++){const x=a+(b-a)*i/60;p.push([x,fn(x)])}return p};
+T['MC and MR']={
+html:()=>`<h2>Revenue, cost, MR and MC</h2><p>Move the output until the two dashed tangent lines are parallel.</p>${card(sl('Q','Output (Q)',1,8,3,.1)+out('g'))}${card(out('r'))}${quiz('Why is profit highest where the tangents are parallel?','The slope of TR is MR and the slope of TC is MC. Parallel tangents mean MR = MC, and the gap between TR and TC is at its widest.')}`,
+draw(){const q=V('Q'),k=3,mr=MR(q),mc=MC(q),best=Math.sqrt(80/3),P=AR(q);
+$('g').innerHTML=chart(12.5,82,'Output','Costs and revenue',g=>{
+g.line(curve(TR,0,9.5),'red',4);g.line(curve(TC,0,9),'blue',4);g.line(curve(x=>k*MC(x),1.5,8.3),'mute',2.5);g.line(curve(x=>k*AR(x),.8,10),'amber',2);g.line(curve(x=>k*MR(x),.8,20/3),'green',2);
+[[TR,mr],[TC,mc]].forEach(([fn,m])=>{const a=Math.max(0,q-2),b=q+2;g.line([[a,fn(q)+m*(a-q)],[b,fn(q)+m*(b-q)]],'ink',1.5,'7 5')});
+g.line([[q,0],[q,TR(q)]],'mute',1,'4 4');g.line([[0,k*P],[q,k*P]],'mute',1,'4 4');
+g.dot(q,TR(q),'','amber');g.dot(q,TC(q),'','amber');g.dot(q,k*mc,'','mute');g.dot(q,k*mr,'','green');g.dot(q,k*P,'','amber');
+g.text(.1,k*P+1,'P');g.text(q,-5,'Q','ink','middle');
+g.text(9.6,TR(9.5),'Total revenue (TR)','red');g.text(9.1,TC(9),'Total cost (TC)','blue');g.text(8.4,k*MC(8.3),'MC','mute');g.text(10.1,k*AR(10),'AR','amber');g.text(6.8,1.5,'MR','green')},0,true);
+const d=q-best;$('r').innerHTML=`<p class="big">${Math.abs(d)<.1?'MR = MC: profit is at its maximum':d<0?'MR is above MC: producing more raises profit':'MC is above MR: producing less raises profit'}</p>`+table([['Price (AR)','MR','MC','Total revenue','Total cost','Profit'],[P,mr,mc,TR(q),TC(q),TR(q)-TC(q)].map(v=>'$'+f(v,1))])+'<p class="m">AR slopes down, so this firm must lower its price to sell more. Total curves and per-unit curves (MC, AR, MR) use different vertical scales so they fit on one diagram.</p>'}};
+
+const names=Object.keys(T);let timer;
+function update(){document.querySelectorAll('input[type=range]').forEach(e=>$(e.id+'v').textContent=e.value);T[names[S.tab]].draw()}
+function show(){clearInterval(timer);$('nav').innerHTML=pick('tab',names);$('app').innerHTML=T[names[S.tab]].html();update()}
+addEventListener('input',update);
+addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.id=='play'){clearInterval(timer);$('n').value=1;update();timer=setInterval(()=>{if(V('n')>=30)return clearInterval(timer);$('n').value=V('n')+1;update()},350)}
+else if(b.dataset.k){S[b.dataset.k]=+b.dataset.i;show()}});
+show();
+</script></body></html>
